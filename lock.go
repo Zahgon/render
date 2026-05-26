@@ -19,7 +19,7 @@ var (
 // emptyLock is a noop RWLock implementation.
 type emptyLock struct{}
 
-func (emptyLock) Lock()    {}
-func (emptyLock) Unlock()  {}
-func (emptyLock) RLock()   {}
-func (emptyLock) RUnlock() {}
+func (emptyLock) Lock()    { _ = "STUB: not implemented"; return }
+func (emptyLock) Unlock()  { _ = "STUB: not implemented"; return }
+func (emptyLock) RLock()   { _ = "STUB: not implemented"; return }
+func (emptyLock) RUnlock() { _ = "STUB: not implemented"; return }

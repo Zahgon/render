@@ -24,41 +24,28 @@ type SizedBufferPool struct {
 // track the capacity of your last N buffers (i.e. using an []int) prior to
 // returning them to the pool as input into calculating a suitable alloc value.
 func NewSizedBufferPool(size int, alloc int) (bp *SizedBufferPool) {
-	return &SizedBufferPool{
-		c: make(chan *bytes.Buffer, size),
-		a: alloc,
-	}
+	_ = "STUB: not implemented"
+	return nil
 }
 
 // Get gets a Buffer from the SizedBufferPool, or creates a new one if none are
 // available in the pool. Buffers have a pre-allocated capacity.
-func (bp *SizedBufferPool) Get() (b *bytes.Buffer) {
-	select {
-	case b = <-bp.c:
-		// reuse existing buffer
-	default:
-		// create new buffer
-		b = bytes.NewBuffer(make([]byte, 0, bp.a))
-	}
+func (bp *SizedBufferPool) Get() (b *bytes.Buffer) { _ = "STUB: not implemented"; return nil }
 
-	return
-}
+// reuse existing buffer
+
+// create new buffer
 
 // Put returns the given Buffer to the SizedBufferPool.
 func (bp *SizedBufferPool) Put(b *bytes.Buffer) {
-	b.Reset()
+	_ = "STUB: not implemented"
 
 	// Release buffers over our maximum capacity and re-create a pre-sized
 	// buffer to replace it.
 	// Note that the cap(b.Bytes()) provides the capacity from the read off-set
 	// only, but as we've called b.Reset() the full capacity of the underlying
 	// byte slice is returned.
-	if cap(b.Bytes()) > bp.a {
-		b = bytes.NewBuffer(make([]byte, 0, bp.a))
-	}
-
-	select {
-	case bp.c <- b:
-	default: // Discard the buffer if the pool is full.
-	}
+	return
 }
+
+// Discard the buffer if the pool is full.

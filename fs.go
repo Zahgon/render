@@ -1,7 +1,6 @@
 package render
 
 import (
-	"os"
 	"path/filepath"
 )
 
@@ -13,9 +12,11 @@ type FileSystem interface {
 type LocalFileSystem struct{}
 
 func (LocalFileSystem) Walk(root string, walkFn filepath.WalkFunc) error {
-	return filepath.Walk(root, walkFn)
+	_ = "STUB: not implemented"
+	return nil
 }
 
 func (LocalFileSystem) ReadFile(filename string) ([]byte, error) {
-	return os.ReadFile(filename)
+	_ = "STUB: not implemented"
+	return nil, nil
 }

@@ -1,9 +1,6 @@
 package render
 
 import (
-	"bytes"
-	"encoding/json"
-	"encoding/xml"
 	"html/template"
 	"io"
 	"net/http"
@@ -71,184 +68,39 @@ type XML struct {
 }
 
 // Write outputs the header content.
-func (h Head) Write(w http.ResponseWriter) {
-	w.Header().Set(ContentType, h.ContentType)
-	w.WriteHeader(h.Status)
-}
+func (h Head) Write(w http.ResponseWriter) { _ = "STUB: not implemented"; return }
 
 // Render a data response.
-func (d Data) Render(w io.Writer, v interface{}) error {
-	if hw, ok := w.(http.ResponseWriter); ok {
-		c := hw.Header().Get(ContentType)
-		if c != "" {
-			d.ContentType = c
-		}
-
-		d.Write(hw)
-	}
-
-	_, _ = w.Write(v.([]byte))
-
-	return nil
-}
+func (d Data) Render(w io.Writer, v interface{}) error { _ = "STUB: not implemented"; return nil }
 
 // Render a HTML response.
-func (h HTML) Render(w io.Writer, binding interface{}) error {
-	var buf *bytes.Buffer
-	if h.bp != nil {
-		// If we have a bufferpool, allocate from it
-		buf = h.bp.Get()
-		defer h.bp.Put(buf)
-	}
+func (h HTML) Render(w io.Writer, binding interface{}) error { _ = "STUB: not implemented"; return nil }
 
-	err := h.Templates.ExecuteTemplate(buf, h.Name, binding)
-	if err != nil {
-		return err
-	}
-
-	if hw, ok := w.(http.ResponseWriter); ok {
-		h.Write(hw)
-	}
-
-	_, _ = buf.WriteTo(w)
-
-	return nil
-}
+// If we have a bufferpool, allocate from it
 
 // Render a JSON response.
-func (j JSON) Render(w io.Writer, v interface{}) error {
-	if j.StreamingJSON {
-		return j.renderStreamingJSON(w, v)
-	}
+func (j JSON) Render(w io.Writer, v interface{}) error { _ = "STUB: not implemented"; return nil }
 
-	var buf bytes.Buffer
-	encoder := j.Encoder(&buf)
-	encoder.SetEscapeHTML(!j.UnEscapeHTML)
+// JSON marshaled fine, write out the result.
 
-	if j.Indent {
-		encoder.SetIndent("", "  ")
-	}
-
-	if err := encoder.Encode(v); err != nil {
-		return err
-	}
-
-	output := buf.Bytes()
-
-	// JSON marshaled fine, write out the result.
-	if hw, ok := w.(http.ResponseWriter); ok {
-		j.Write(hw)
-	}
-
-	if len(j.Prefix) > 0 {
-		_, _ = w.Write(j.Prefix)
-	}
-
-	// Remove the newline that json.Encode injects when not indenting the output.
-	if !j.Indent {
-		output = bytes.TrimSuffix(output, []byte("\n"))
-	}
-
-	_, _ = w.Write(output)
-
-	return nil
-}
+// Remove the newline that json.Encode injects when not indenting the output.
 
 func (j JSON) renderStreamingJSON(w io.Writer, v interface{}) error {
-	if hw, ok := w.(http.ResponseWriter); ok {
-		j.Write(hw)
-	}
-
-	if len(j.Prefix) > 0 {
-		_, _ = w.Write(j.Prefix)
-	}
-
-	encoder := j.Encoder(w)
-	encoder.SetEscapeHTML(!j.UnEscapeHTML)
-
-	if j.Indent {
-		encoder.SetIndent("", "  ")
-	}
-
-	return encoder.Encode(v)
+	_ = "STUB: not implemented"
+	return nil
 }
 
 // Render a JSONP response.
-func (j JSONP) Render(w io.Writer, v interface{}) error {
-	var result []byte
+func (j JSONP) Render(w io.Writer, v interface{}) error { _ = "STUB: not implemented"; return nil }
 
-	var err error
+// JSON marshaled fine, write out the result.
 
-	if j.Indent {
-		result, err = json.MarshalIndent(v, "", "  ")
-	} else {
-		result, err = json.Marshal(v)
-	}
-
-	if err != nil {
-		return err
-	}
-
-	// JSON marshaled fine, write out the result.
-	if hw, ok := w.(http.ResponseWriter); ok {
-		j.Write(hw)
-	}
-
-	_, _ = w.Write([]byte(j.Callback + "("))
-	_, _ = w.Write(result)
-	_, _ = w.Write([]byte(");"))
-
-	// If indenting, append a new line.
-	if j.Indent {
-		_, _ = w.Write([]byte("\n"))
-	}
-
-	return nil
-}
+// If indenting, append a new line.
 
 // Render a text response.
-func (t Text) Render(w io.Writer, v interface{}) error {
-	if hw, ok := w.(http.ResponseWriter); ok {
-		c := hw.Header().Get(ContentType)
-		if c != "" {
-			t.ContentType = c
-		}
-
-		t.Write(hw)
-	}
-
-	_, _ = w.Write([]byte(v.(string)))
-
-	return nil
-}
+func (t Text) Render(w io.Writer, v interface{}) error { _ = "STUB: not implemented"; return nil }
 
 // Render an XML response.
-func (x XML) Render(w io.Writer, v interface{}) error {
-	var result []byte
+func (x XML) Render(w io.Writer, v interface{}) error { _ = "STUB: not implemented"; return nil }
 
-	var err error
-
-	if x.Indent {
-		result, err = xml.MarshalIndent(v, "", "  ")
-		result = append(result, '\n')
-	} else {
-		result, err = xml.Marshal(v)
-	}
-
-	if err != nil {
-		return err
-	}
-
-	// XML marshaled fine, write out the result.
-	if hw, ok := w.(http.ResponseWriter); ok {
-		x.Write(hw)
-	}
-
-	if len(x.Prefix) > 0 {
-		_, _ = w.Write(x.Prefix)
-	}
-
-	_, _ = w.Write(result)
-
-	return nil
-}
+// XML marshaled fine, write out the result.

@@ -11,16 +11,4 @@ var (
 )
 
 // Included helper functions for use when rendering HTML.
-func helperFuncs() template.FuncMap {
-	return template.FuncMap{
-		"yield": func() (string, error) {
-			return "", ErrYieldNoLayoutDefined
-		},
-		"partial": func() (string, error) {
-			return "", ErrBlockNoLayoutDefined
-		},
-		"current": func() (string, error) {
-			return "", nil
-		},
-	}
-}
+func helperFuncs() template.FuncMap { _ = "STUB: not implemented"; return *new(template.FuncMap) }

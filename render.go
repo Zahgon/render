@@ -2,18 +2,8 @@ package render
 
 import (
 	"bytes"
-	"encoding/json"
-	"fmt"
 	"html/template"
 	"io"
-	"log"
-	"net/http"
-	"os"
-	"path/filepath"
-	"strings"
-	"sync"
-
-	"github.com/fsnotify/fsnotify"
 )
 
 const (
@@ -158,467 +148,110 @@ type Render struct {
 }
 
 // New constructs a new Render instance with the supplied options.
-func New(options ...Options) *Render {
-	var o Options
-	if len(options) > 0 {
-		o = options[0]
-	}
-
-	r := Render{opt: o}
-
-	r.prepareOptions()
-	r.CompileTemplates()
-
-	return &r
-}
+func New(options ...Options) *Render { _ = "STUB: not implemented"; return nil }
 
 func (r *Render) prepareOptions() {
+	_ = "STUB: not implemented"
 	// Fill in the defaults if need be.
-	if len(r.opt.Charset) == 0 {
-		r.opt.Charset = defaultCharset
-	}
-
-	if !r.opt.DisableCharset {
-		r.compiledCharset = "; charset=" + r.opt.Charset
-	}
-
-	if len(r.opt.Directory) == 0 {
-		r.opt.Directory = "templates"
-	}
-
-	if r.opt.FileSystem == nil {
-		r.opt.FileSystem = &LocalFileSystem{}
-	}
-
-	if len(r.opt.Extensions) == 0 {
-		r.opt.Extensions = []string{".tmpl"}
-	}
-
-	if len(r.opt.BinaryContentType) == 0 {
-		r.opt.BinaryContentType = ContentBinary
-	}
-
-	if len(r.opt.HTMLContentType) == 0 {
-		r.opt.HTMLContentType = ContentHTML
-	}
-
-	if len(r.opt.JSONContentType) == 0 {
-		r.opt.JSONContentType = ContentJSON
-	}
-
-	if len(r.opt.JSONPContentType) == 0 {
-		r.opt.JSONPContentType = ContentJSONP
-	}
-
-	if len(r.opt.TextContentType) == 0 {
-		r.opt.TextContentType = ContentText
-	}
-
-	if len(r.opt.XMLContentType) == 0 {
-		r.opt.XMLContentType = ContentXML
-	}
-
-	if r.opt.BufferPool == nil {
-		r.opt.BufferPool = NewSizedBufferPool(bufferPoolSize, bufferPoolCapacity)
-	}
-
-	if r.opt.IsDevelopment || r.opt.UseMutexLock {
-		r.lock = &sync.RWMutex{}
-	} else {
-		r.lock = &emptyLock{}
-	}
-
-	if r.opt.JSONEncoder == nil {
-		r.opt.JSONEncoder = func(w io.Writer) JSONEncoder {
-			return json.NewEncoder(w)
-		}
-	}
+	return
 }
 
-func (r *Render) CompileTemplates() {
-	if r.opt.Asset == nil || r.opt.AssetNames == nil {
-		r.compileTemplatesFromDir()
+func (r *Render) CompileTemplates() { _ = "STUB: not implemented"; return }
 
-		return
-	}
+func (r *Render) compileTemplatesFromDir() { _ = "STUB: not implemented"; return }
 
-	r.compileTemplatesFromAsset()
-}
+// Walk the supplied directory and compile any files that match our extension list.
 
-func (r *Render) compileTemplatesFromDir() {
-	dir := r.opt.Directory
-	tmpTemplates := template.New(dir)
+// Fix same-extension-dirs bug: some dir might be named to: "users.tmpl", "local.html".
+// These dirs should be excluded as they are not valid golang templates, but files under
+// them should be treat as normal.
+// If is a dir, return immediately (dir is not a valid golang template).
 
-	if len(r.opt.HTMLTemplateOption) > 0 {
-		tmpTemplates.Option(r.opt.HTMLTemplateOption)
-	}
+// Add our funcmaps.
 
-	tmpTemplates.Delims(r.opt.Delims.Left, r.opt.Delims.Right)
+// Break out if this parsing fails. We don't want any silent server starts.
 
-	var watcher *fsnotify.Watcher
+func (r *Render) compileTemplatesFromAsset() { _ = "STUB: not implemented"; return }
 
-	if r.opt.IsDevelopment {
-		var err error
+// Add our funcmaps.
 
-		watcher, err = fsnotify.NewWatcher()
-		if err != nil {
-			log.Printf("Unable to create new watcher for template files. "+
-				"Templates will be recompiled on every render. Error: %v\n", err)
-		}
-	}
-
-	// Walk the supplied directory and compile any files that match our extension list.
-	_ = r.opt.FileSystem.Walk(dir, func(path string, info os.FileInfo, _ error) error {
-		// Fix same-extension-dirs bug: some dir might be named to: "users.tmpl", "local.html".
-		// These dirs should be excluded as they are not valid golang templates, but files under
-		// them should be treat as normal.
-		// If is a dir, return immediately (dir is not a valid golang template).
-		if info != nil && watcher != nil {
-			_ = watcher.Add(path)
-		}
-
-		if info == nil || info.IsDir() {
-			return nil
-		}
-
-		rel, err := filepath.Rel(dir, path)
-		if err != nil {
-			return err
-		}
-
-		ext := ""
-		if strings.Contains(rel, ".") {
-			ext = filepath.Ext(rel)
-		}
-
-		for _, extension := range r.opt.Extensions {
-			if ext == extension {
-				buf, err := r.opt.FileSystem.ReadFile(path)
-				if err != nil {
-					panic(err)
-				}
-
-				name := (rel[0 : len(rel)-len(ext)])
-				tmpl := tmpTemplates.New(filepath.ToSlash(name))
-
-				// Add our funcmaps.
-				for _, funcs := range r.opt.Funcs {
-					tmpl.Funcs(funcs)
-				}
-
-				// Break out if this parsing fails. We don't want any silent server starts.
-				template.Must(tmpl.Funcs(helperFuncs()).Parse(string(buf)))
-
-				break
-			}
-		}
-
-		return nil
-	})
-
-	r.lock.Lock()
-	defer r.lock.Unlock()
-	r.templates = tmpTemplates
-
-	if r.hasWatcher = watcher != nil; r.hasWatcher {
-		go func() {
-			select {
-			case _, ok := <-watcher.Events:
-				if !ok {
-					return
-				}
-			case _, ok := <-watcher.Errors:
-				if !ok {
-					return
-				}
-			}
-			_ = watcher.Close()
-			r.CompileTemplates()
-		}()
-	}
-}
-
-func (r *Render) compileTemplatesFromAsset() {
-	dir := r.opt.Directory
-	tmpTemplates := template.New(dir)
-
-	if len(r.opt.HTMLTemplateOption) > 0 {
-		tmpTemplates.Option(r.opt.HTMLTemplateOption)
-	}
-
-	tmpTemplates.Delims(r.opt.Delims.Left, r.opt.Delims.Right)
-
-	for _, path := range r.opt.AssetNames() {
-		if !strings.HasPrefix(path, dir) {
-			continue
-		}
-
-		rel, err := filepath.Rel(dir, path)
-		if err != nil {
-			panic(err)
-		}
-
-		ext := ""
-		if strings.Contains(rel, ".") {
-			ext = "." + strings.Join(strings.Split(rel, ".")[1:], ".")
-		}
-
-		for _, extension := range r.opt.Extensions {
-			if ext == extension {
-				buf, err := r.opt.Asset(path)
-				if err != nil {
-					panic(err)
-				}
-
-				name := (rel[0 : len(rel)-len(ext)])
-				tmpl := tmpTemplates.New(filepath.ToSlash(name))
-
-				// Add our funcmaps.
-				for _, funcs := range r.opt.Funcs {
-					tmpl.Funcs(funcs)
-				}
-
-				// Break out if this parsing fails. We don't want any silent server starts.
-				template.Must(tmpl.Funcs(helperFuncs()).Parse(string(buf)))
-
-				break
-			}
-		}
-	}
-
-	r.lock.Lock()
-	defer r.lock.Unlock()
-	r.templates = tmpTemplates
-}
+// Break out if this parsing fails. We don't want any silent server starts.
 
 // TemplateLookup is a wrapper around template.Lookup and returns
 // the template with the given name that is associated with t, or nil
 // if there is no such template.
-func (r *Render) TemplateLookup(t string) *template.Template {
-	r.lock.RLock()
-	defer r.lock.RUnlock()
-
-	return r.templates.Lookup(t)
-}
+func (r *Render) TemplateLookup(t string) *template.Template { _ = "STUB: not implemented"; return nil }
 
 func (r *Render) execute(templates *template.Template, name string, binding interface{}) (*bytes.Buffer, error) {
-	buf := new(bytes.Buffer)
-
-	return buf, templates.ExecuteTemplate(buf, name, binding)
+	_ = "STUB: not implemented"
+	return nil, nil
 }
 
 func (r *Render) layoutFuncs(templates *template.Template, name string, binding interface{}) template.FuncMap {
-	return template.FuncMap{
-		"yield": func() (template.HTML, error) {
-			buf, err := r.execute(templates, name, binding)
-
-			// Return safe HTML here since we are rendering our own template.
-			return template.HTML(buf.String()), err
-		},
-		"current": func() (string, error) {
-			return name, nil
-		},
-		"block": func(partialName string) (template.HTML, error) {
-			log.Println("Render's `block` implementation is now depericated. Use `partial` as a drop in replacement.")
-			fullPartialName := fmt.Sprintf("%s-%s", partialName, name)
-			if templates.Lookup(fullPartialName) == nil && r.opt.RenderPartialsWithoutPrefix {
-				fullPartialName = partialName
-			}
-			if r.opt.RequireBlocks || templates.Lookup(fullPartialName) != nil {
-				buf, err := r.execute(templates, fullPartialName, binding)
-				// Return safe HTML here since we are rendering our own template.
-				return template.HTML(buf.String()), err
-			}
-
-			return "", nil
-		},
-		"partial": func(partialName string) (template.HTML, error) {
-			fullPartialName := fmt.Sprintf("%s-%s", partialName, name)
-			if templates.Lookup(fullPartialName) == nil && r.opt.RenderPartialsWithoutPrefix {
-				fullPartialName = partialName
-			}
-			if r.opt.RequirePartials || templates.Lookup(fullPartialName) != nil {
-				buf, err := r.execute(templates, fullPartialName, binding)
-				// Return safe HTML here since we are rendering our own template.
-				return template.HTML(buf.String()), err
-			}
-
-			return "", nil
-		},
-	}
+	_ = "STUB: not implemented"
+	return *new(template.FuncMap)
 }
 
+// Return safe HTML here since we are rendering our own template.
+
+// Return safe HTML here since we are rendering our own template.
+
+// Return safe HTML here since we are rendering our own template.
+
 func (r *Render) prepareHTMLOptions(htmlOpt []HTMLOptions) HTMLOptions {
-	layout := r.opt.Layout
-	funcs := template.FuncMap{}
-
-	var contentType string
-
-	for _, tmp := range r.opt.Funcs {
-		for k, v := range tmp {
-			funcs[k] = v
-		}
-	}
-
-	if len(htmlOpt) > 0 {
-		opt := htmlOpt[0]
-		if len(opt.Layout) > 0 {
-			layout = opt.Layout
-		}
-
-		for k, v := range opt.Funcs {
-			funcs[k] = v
-		}
-
-		contentType = opt.ContentType
-	}
-
-	return HTMLOptions{
-		Layout:      layout,
-		Funcs:       funcs,
-		ContentType: contentType,
-	}
+	_ = "STUB: not implemented"
+	return *new(HTMLOptions)
 }
 
 // Render is the generic function called by XML, JSON, Data, HTML, and can be called by custom implementations.
 func (r *Render) Render(w io.Writer, e Engine, data interface{}) error {
-	err := e.Render(w, data)
-	if hw, ok := w.(http.ResponseWriter); err != nil && !r.opt.DisableHTTPErrorRendering && ok {
-		http.Error(hw, err.Error(), http.StatusInternalServerError)
-	}
-
-	return err
+	_ = "STUB: not implemented"
+	return nil
 }
 
 // resolveContentType returns the override ContentType if one was provided, otherwise the default.
 func resolveContentType(defaultCT string, opts []CallOptions) string {
-	if len(opts) > 0 && opts[0].ContentType != "" {
-		return opts[0].ContentType
-	}
-
-	return defaultCT
+	_ = "STUB: not implemented"
+	return ""
 }
 
 // Data writes out the raw bytes as binary data.
 func (r *Render) Data(w io.Writer, status int, v []byte, opts ...CallOptions) error {
-	head := Head{
-		ContentType: resolveContentType(r.opt.BinaryContentType, opts),
-		Status:      status,
-	}
-
-	d := Data{
-		Head: head,
-	}
-
-	return r.Render(w, d, v)
+	_ = "STUB: not implemented"
+	return nil
 }
 
 // HTML builds up the response from the specified template and bindings.
 func (r *Render) HTML(w io.Writer, status int, name string, binding interface{}, htmlOpt ...HTMLOptions) error {
+	_ = "STUB: not implemented"
 	// If we are in development mode, recompile the templates on every HTML request.
-	r.lock.RLock() // rlock here because we're reading the hasWatcher
-	if r.opt.IsDevelopment && !r.hasWatcher {
-		r.lock.RUnlock() // runlock here because CompileTemplates will lock
-		r.CompileTemplates()
-		r.lock.RLock()
-	}
-
-	templates := r.templates
-	r.lock.RUnlock()
-
-	opt := r.prepareHTMLOptions(htmlOpt)
-	if tpl := templates.Lookup(name); tpl != nil {
-		if len(opt.Layout) > 0 {
-			tpl.Funcs(r.layoutFuncs(templates, name, binding))
-			name = opt.Layout
-		}
-
-		if len(opt.Funcs) > 0 {
-			tpl.Funcs(opt.Funcs)
-		}
-	}
-
-	ct := r.opt.HTMLContentType + r.compiledCharset
-	if opt.ContentType != "" {
-		ct = opt.ContentType
-	}
-
-	head := Head{
-		ContentType: ct,
-		Status:      status,
-	}
-
-	h := HTML{
-		Head:      head,
-		Name:      name,
-		Templates: templates,
-		bp:        r.opt.BufferPool,
-	}
-
-	return r.Render(w, h, binding)
+	return nil
 }
+
+// rlock here because we're reading the hasWatcher
+
+// runlock here because CompileTemplates will lock
 
 // JSON marshals the given interface object and writes the JSON response.
 func (r *Render) JSON(w io.Writer, status int, v interface{}, opts ...CallOptions) error {
-	head := Head{
-		ContentType: resolveContentType(r.opt.JSONContentType+r.compiledCharset, opts),
-		Status:      status,
-	}
-
-	j := JSON{
-		Head:          head,
-		Indent:        r.opt.IndentJSON,
-		Prefix:        r.opt.PrefixJSON,
-		UnEscapeHTML:  r.opt.UnEscapeHTML,
-		StreamingJSON: r.opt.StreamingJSON,
-		Encoder:       r.opt.JSONEncoder,
-	}
-
-	return r.Render(w, j, v)
+	_ = "STUB: not implemented"
+	return nil
 }
 
 // JSONP marshals the given interface object and writes the JSON response.
 func (r *Render) JSONP(w io.Writer, status int, callback string, v interface{}, opts ...CallOptions) error {
-	head := Head{
-		ContentType: resolveContentType(r.opt.JSONPContentType+r.compiledCharset, opts),
-		Status:      status,
-	}
-
-	j := JSONP{
-		Head:     head,
-		Indent:   r.opt.IndentJSON,
-		Callback: callback,
-	}
-
-	return r.Render(w, j, v)
+	_ = "STUB: not implemented"
+	return nil
 }
 
 // Text writes out a string as plain text.
 func (r *Render) Text(w io.Writer, status int, v string, opts ...CallOptions) error {
-	head := Head{
-		ContentType: resolveContentType(r.opt.TextContentType+r.compiledCharset, opts),
-		Status:      status,
-	}
-
-	t := Text{
-		Head: head,
-	}
-
-	return r.Render(w, t, v)
+	_ = "STUB: not implemented"
+	return nil
 }
 
 // XML marshals the given interface object and writes the XML response.
 func (r *Render) XML(w io.Writer, status int, v interface{}, opts ...CallOptions) error {
-	head := Head{
-		ContentType: resolveContentType(r.opt.XMLContentType+r.compiledCharset, opts),
-		Status:      status,
-	}
-
-	x := XML{
-		Head:   head,
-		Indent: r.opt.IndentXML,
-		Prefix: r.opt.PrefixXML,
-	}
-
-	return r.Render(w, x, v)
+	_ = "STUB: not implemented"
+	return nil
 }
